@@ -1,5 +1,7 @@
 import { Head, Link } from '@inertiajs/react';
 import StoreNavbar from '@/Components/StoreNavbar';
+import StoreFooter from '@/Components/StoreFooter';
+import CookieBanner from '@/Components/CookieBanner';
 import AdSlot from '@/Components/AdSlot';
 
 export default function Index({ products = [] }) {
@@ -52,6 +54,8 @@ export default function Index({ products = [] }) {
                         </div>
                     )}
                 </section>
+                            <StoreFooter />
+                <CookieBanner />
             </main>
         </>
     );

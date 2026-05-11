@@ -1,5 +1,8 @@
 import { Head, Link } from '@inertiajs/react';
 import StoreNavbar from '@/Components/StoreNavbar';
+import StoreFooter from '@/Components/StoreFooter';
+import CookieBanner from '@/Components/CookieBanner';
+import OrderJourneyTracker from '@/Components/OrderJourneyTracker';
 
 export default function Show({ order }) {
     return (
@@ -17,6 +20,10 @@ export default function Show({ order }) {
                     <h1 className="mt-4 break-all text-4xl font-black sm:text-5xl">
                         {order.order_number}
                     </h1>
+
+                    <div className="mt-8">
+                        <OrderJourneyTracker status={order.order_status} />
+                    </div>
 
                     <div className="mt-8 grid gap-4 md:grid-cols-2">
                         <Info label="Payment status" value={order.payment_status} />
@@ -52,6 +59,8 @@ export default function Show({ order }) {
                         </Link>
                     </div>
                 </section>
+                            <StoreFooter />
+                <CookieBanner />
             </main>
         </>
     );

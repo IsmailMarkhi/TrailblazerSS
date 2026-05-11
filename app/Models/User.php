@@ -17,6 +17,7 @@ protected $fillable = [
     'email',
     'phone',
     'password',
+        'google_id',
     'role',
     'avatar_url',
     'country',
@@ -26,6 +27,7 @@ protected $fillable = [
 
     protected $hidden = [
         'password',
+        'google_id',
         'remember_token',
     ];
 

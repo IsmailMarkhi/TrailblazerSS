@@ -14,6 +14,7 @@ use App\Http\Controllers\ProfileController;
 use App\Http\Controllers\StoreController;
 use App\Http\Controllers\TrackingController;
 use Illuminate\Support\Facades\Route;
+use App\Http\Controllers\GoogleAuthController;
 
 Route::get('/', [StoreController::class, 'home'])->name('home');
 
@@ -112,3 +113,7 @@ require __DIR__.'/auth.php';
 
     Route::post('/admin/orders/{order}/send-to-cj', [CjOrderController::class, 'send'])
         ->name('admin.orders.send-to-cj');
+
+
+Route::get('/auth/google', [GoogleAuthController::class, 'redirect'])->name('google.redirect');
+Route::get('/auth/google/callback', [GoogleAuthController::class, 'callback'])->name('google.callback');

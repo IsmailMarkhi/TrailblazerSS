@@ -169,6 +169,13 @@ export default function Login({ status, canResetPassword }) {
                                     {processing ? 'Logging in...' : 'Log in'}
                                 </button>
                             </form>
+                        <a
+                            href="/auth/google"
+                            className="mt-4 flex w-full items-center justify-center rounded-2xl border border-zinc-700 bg-white px-6 py-3 font-black text-black hover:bg-zinc-200"
+                        >
+                            Continue with Google
+                        </a>
+
 
                             <div className="mt-6 text-center text-sm text-zinc-400">
                                 Don&apos;t have an account?{' '}

@@ -1,5 +1,7 @@
 import { Head, Link } from '@inertiajs/react';
 import StoreNavbar from '@/Components/StoreNavbar';
+import StoreFooter from '@/Components/StoreFooter';
+import CookieBanner from '@/Components/CookieBanner';
 
 export default function Home({ featuredProducts = [] }) {
     return (
@@ -88,6 +90,8 @@ export default function Home({ featuredProducts = [] }) {
                         )}
                     </section>
                 </section>
+                            <StoreFooter />
+                <CookieBanner />
             </main>
         </>
     );

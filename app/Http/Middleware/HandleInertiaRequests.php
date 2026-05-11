@@ -20,6 +20,12 @@ class HandleInertiaRequests extends Middleware
     {
         return array_merge(parent::share($request), [
             'csrf_token' => csrf_token(),
+            'ads' => [
+                'enabled' => filter_var(env('ADS_ENABLED', false), FILTER_VALIDATE_BOOLEAN),
+                'pushpopup_script_url' => env('PUSHPOPUP_SCRIPT_URL'),
+                'pushpopup_zone_id' => env('PUSHPOPUP_ZONE_ID'),
+            ],
+
             'auth' => [
                 'user' => $request->user() ? [
                     'id' => $request->user()->id,

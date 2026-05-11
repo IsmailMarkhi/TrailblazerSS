@@ -1,5 +1,6 @@
 import { Head, Link } from '@inertiajs/react';
 import StoreNavbar from '@/Components/StoreNavbar';
+import AdPlacement from '@/Components/Ads/AdPlacement';
 import StoreFooter from '@/Components/StoreFooter';
 import CookieBanner from '@/Components/CookieBanner';
 import AdSlot from '@/Components/AdSlot';
@@ -37,6 +38,8 @@ export default function Index({ products = [] }) {
                     </div>
 
                     <AdSlot className="mt-8" />
+
+                    <AdPlacement className="mt-10" />
 
                     {products.length === 0 ? (
                         <div className="mt-10 rounded-3xl border border-zinc-800 bg-zinc-900 p-10 text-center">

@@ -1,0 +1,12 @@
+[90m= [39m[34;4mApp\Models\User[39;24m {#8315
+    [34mid[39m: [35m2[39m,
+    [34mname[39m: [32m"[39m[32mIsmail Markhi[39m[32m"[39m,
+    [34memail[39m: [32m"[39m[32mismailmarkhi17@gmail.com[39m[32m"[39m,
+    [34mphone[39m: [32m"[39m[32m+212600000002[39m[32m"[39m,
+    [34memail_verified_at[39m: [36mnull[39m,
+    #[33mpassword[39m: [32m"[39m\$[32m2y[39m\$[32m12[39m\$[32mpWbmzUccA7sCXkinUmYHBOkUP020fMmq/aulebfmUF6lJuXOMiTTy[39m[32m"[39m,
+    [34mrole[39m: [32m"[39m[32madmin[39m[32m"[39m,
+    #[33mremember_token[39m: [32m"[39m[32mzrW3UsvE6kexMResgSpEZKHBnpeF32pM0bBEUW9ulqfK5zv9AT728VvnFs9k[39m[32m"[39m,
+    [34mcreated_at[39m: [32m"[39m[32m2026-05-09 00:41:29[39m[32m"[39m,
+    [34mupdated_at[39m: [32m"[39m[32m2026-05-09 02:14:25[39m[32m"[39m,
+  }

@@ -1,0 +1,257 @@
+import { Head, Link, useForm } from '@inertiajs/react';
+import StoreNavbar from '@/Components/StoreNavbar';
+
+export default function Index({
+    cartItems = [],
+    subtotal = '0.00',
+    shipping = '0.00',
+    total = '0.00',
+    user = {},
+    storePaymentName = 'Trailblazer Store',
+    paypalPaymentLink = '',
+}) {
+    const { data, setData, post, processing, errors } = useForm({
+        name: user?.name || '',
+        email: user?.email || '',
+        phone: user?.phone || '',
+        country: user?.country || 'Morocco',
+        city: user?.city || '',
+        shipping_address: user?.shipping_address || '',
+        payment_method: 'paypal',
+    });
+
+    const submit = (e) => {
+        e.preventDefault();
+
+        post('/checkout', {
+            preserveScroll: true,
+        });
+    };
+
+    return (
+        <>
+            <Head title="Checkout - Trailblazer Sports Shoes" />
+
+            <main className="min-h-screen bg-zinc-950 pb-28 text-white">
+                <StoreNavbar />
+
+                <section className="mx-auto max-w-7xl px-4 py-10 pt-28 sm:px-6 lg:px-8">
+                    <Link
+                        href="/cart"
+                        className="text-sm font-semibold text-zinc-400 hover:text-white"
+                    >
+                        ← Back to cart
+                    </Link>
+
+                    <div className="mt-8">
+                        <p className="text-xs uppercase tracking-[0.35em] text-zinc-500">
+                            Secure checkout
+                        </p>
+
+                        <h1 className="mt-4 text-4xl font-black sm:text-5xl">
+                            Complete payment
+                        </h1>
+
+                        <p className="mt-4 max-w-2xl text-zinc-400">
+                            Create your order, then pay securely through PayPal. Customers may be able to pay by Visa or Mastercard through PayPal guest checkout when available.
+                        </p>
+                    </div>
+
+                    {cartItems.length === 0 ? (
+                        <div className="mt-10 rounded-3xl border border-zinc-800 bg-zinc-900 p-10 text-center">
+                            <h2 className="text-2xl font-black">
+                                Your cart is empty.
+                            </h2>
+
+                            <p className="mt-3 text-zinc-400">
+                                Add products before checkout.
+                            </p>
+
+                            <Link
+                                href="/shop"
+                                className="mt-6 inline-block rounded-2xl bg-white px-7 py-4 font-black text-black hover:bg-zinc-200"
+                            >
+                                Shop products
+                            </Link>
+                        </div>
+                    ) : (
+                        <form onSubmit={submit}>
+                            <div className="mt-10 grid gap-8 lg:grid-cols-[1fr_390px]">
+                                <div className="space-y-8">
+                                    <section className="rounded-3xl border border-zinc-800 bg-zinc-900 p-5 sm:p-8">
+                                        <h2 className="text-2xl font-black">
+                                            Delivery information
+                                        </h2>
+
+                                        <div className="mt-8 grid gap-5 md:grid-cols-2">
+                                            <Field label="Full name" value={data.name} onChange={(v) => setData('name', v)} error={errors.name} />
+                                            <Field label="Email" value={data.email} onChange={(v) => setData('email', v)} error={errors.email} />
+                                            <Field label="Phone" value={data.phone} onChange={(v) => setData('phone', v)} error={errors.phone} />
+                                            <Field label="Country" value={data.country} onChange={(v) => setData('country', v)} error={errors.country} />
+                                            <Field label="City" value={data.city} onChange={(v) => setData('city', v)} error={errors.city} />
+
+                                            <div className="md:col-span-2">
+                                                <label className="text-sm font-bold text-zinc-300">
+                                                    Shipping address
+                                                </label>
+
+                                                <textarea
+                                                    rows="4"
+                                                    value={data.shipping_address}
+                                                    onChange={(e) => setData('shipping_address', e.target.value)}
+                                                    className="mt-2 w-full rounded-2xl border border-zinc-800 bg-zinc-950 px-4 py-4 text-white outline-none placeholder:text-zinc-600 focus:border-white"
+                                                    placeholder="Full delivery address"
+                                                />
+
+                                                {errors.shipping_address && (
+                                                    <p className="mt-2 text-sm text-red-400">
+                                                        {errors.shipping_address}
+                                                    </p>
+                                                )}
+                                            </div>
+                                        </div>
+                                    </section>
+
+                                    <section className="rounded-3xl border border-zinc-800 bg-zinc-900 p-5 sm:p-8">
+                                        <h2 className="text-2xl font-black">
+                                            Payment method
+                                        </h2>
+
+                                        <p className="mt-3 text-sm text-zinc-400">
+                                            Receiver shown to customers: {storePaymentName}. Personal bank information is not displayed.
+                                        </p>
+
+                                        <button
+                                            type="button"
+                                            onClick={() => setData('payment_method', 'paypal')}
+                                            className="mt-6 w-full rounded-3xl border border-white bg-white p-5 text-left text-black"
+                                        >
+                                            <div className="flex flex-col gap-4 sm:flex-row sm:items-start sm:justify-between">
+                                                <div>
+                                                    <h3 className="text-xl font-black">
+                                                        PayPal / Visa / Mastercard
+                                                    </h3>
+
+                                                    <p className="mt-2 text-sm text-zinc-700">
+                                                        Pay through PayPal. If guest checkout is available, customers can pay with debit or credit card without a PayPal account.
+                                                    </p>
+                                                </div>
+
+                                                <span className="w-fit rounded-full bg-black px-3 py-1 text-xs font-black text-white">
+                                                    INTERNATIONAL
+                                                </span>
+                                            </div>
+                                        </button>
+
+                                        {!paypalPaymentLink && (
+                                            <p className="mt-4 rounded-2xl border border-yellow-900 bg-yellow-950/30 p-4 text-sm text-yellow-200">
+                                                PAYPAL_PAYMENT_LINK is missing in .env.
+                                            </p>
+                                        )}
+
+                                        {errors.payment_method && (
+                                            <p className="mt-3 text-sm text-red-400">
+                                                {errors.payment_method}
+                                            </p>
+                                        )}
+                                    </section>
+                                </div>
+
+                                <aside className="h-fit rounded-3xl border border-zinc-800 bg-zinc-900 p-6 lg:sticky lg:top-28">
+                                    <p className="text-xs uppercase tracking-[0.3em] text-zinc-500">
+                                        Order summary
+                                    </p>
+
+                                    <div className="mt-6 space-y-4">
+                                        {cartItems.map((item) => (
+                                            <div
+                                                key={item.id}
+                                                className="flex items-start justify-between gap-4 border-b border-zinc-800 pb-4 last:border-b-0"
+                                            >
+                                                <div>
+                                                    <p className="font-bold">
+                                                        {item.product?.name || item.product_name || 'Product'}
+                                                    </p>
+
+                                                    <p className="mt-1 text-sm text-zinc-500">
+                                                        Qty: {item.quantity}
+                                                    </p>
+                                                </div>
+
+                                                <p className="font-black">
+                                                    ${Number(item.total || 0).toFixed(2)}
+                                                </p>
+                                            </div>
+                                        ))}
+                                    </div>
+
+                                    <div className="mt-6 space-y-4 border-t border-zinc-800 pt-6">
+                                        <SummaryRow label="Subtotal" value={`$${subtotal}`} />
+                                        <SummaryRow label="Shipping" value={`$${shipping}`} />
+                                        <SummaryRow label="Payment" value="PayPal / Visa / Mastercard" />
+                                        <SummaryRow label="Total" value={`$${total}`} strong />
+                                    </div>
+
+                                    <button
+                                        type="submit"
+                                        disabled={processing}
+                                        className="mt-8 hidden w-full rounded-2xl bg-white px-8 py-4 font-black text-black hover:bg-zinc-200 disabled:opacity-60 lg:block"
+                                    >
+                                        {processing ? 'Creating order...' : 'Create order and pay'}
+                                    </button>
+                                </aside>
+                            </div>
+
+                            <div className="fixed bottom-0 left-0 z-[9998] w-full border-t border-zinc-800 bg-zinc-950/95 p-4 backdrop-blur-xl lg:hidden">
+                                <button
+                                    type="submit"
+                                    disabled={processing}
+                                    className="w-full rounded-2xl bg-white px-8 py-4 font-black text-black hover:bg-zinc-200 disabled:opacity-60"
+                                >
+                                    {processing ? 'Creating order...' : 'Create order and pay'}
+                                </button>
+                            </div>
+                        </form>
+                    )}
+                </section>
+            </main>
+        </>
+    );
+}
+
+function Field({ label, value, onChange, error }) {
+    return (
+        <div>
+            <label className="text-sm font-bold text-zinc-300">
+                {label}
+            </label>
+
+            <input
+                type="text"
+                value={value ?? ''}
+                onChange={(e) => onChange(e.target.value)}
+                className="mt-2 w-full rounded-2xl border border-zinc-800 bg-zinc-950 px-4 py-4 text-white outline-none placeholder:text-zinc-600 focus:border-white"
+            />
+
+            {error && (
+                <p className="mt-2 text-sm text-red-400">
+                    {error}
+                </p>
+            )}
+        </div>
+    );
+}
+
+function SummaryRow({ label, value, strong = false }) {
+    return (
+        <div className="flex items-center justify-between gap-4">
+            <span className={strong ? 'text-lg font-black' : 'text-zinc-400'}>
+                {label}
+            </span>
+
+            <span className={strong ? 'text-2xl font-black text-white' : 'font-bold text-white'}>
+                {value}
+            </span>
+        </div>
+    );
+}

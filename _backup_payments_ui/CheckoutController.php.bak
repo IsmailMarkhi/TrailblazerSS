@@ -1,0 +1,152 @@
+<?php
+
+namespace App\Http\Controllers;
+
+use App\Models\CartItem;
+use App\Models\Order;
+use App\Models\OrderItem;
+use Illuminate\Http\RedirectResponse;
+use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Str;
+use Inertia\Inertia;
+use Inertia\Response;
+
+class CheckoutController extends Controller
+{
+    public function index(Request $request): Response
+    {
+        $user = $request->user();
+
+        $cartItems = CartItem::query()
+            ->with('product')
+            ->where('user_id', $user->id)
+            ->get()
+            ->map(function (CartItem $item) {
+                $price = (float) ($item->product?->price ?? 0);
+                $quantity = (int) $item->quantity;
+
+                $item->total = number_format($price * $quantity, 2, '.', '');
+
+                return $item;
+            });
+
+        $subtotal = $cartItems->sum(fn ($item) => (float) $item->total);
+        $shippingPrice = 0;
+        $total = $subtotal + $shippingPrice;
+
+        return Inertia::render('Checkout/Index', [
+            'cartItems' => $cartItems,
+            'subtotal' => number_format($subtotal, 2, '.', ''),
+            'shipping' => number_format($shippingPrice, 2, '.', ''),
+            'total' => number_format($total, 2, '.', ''),
+            'storePaymentName' => config('payments.store_payment_name'),
+            'paypalPaymentLink' => config('payments.paypal_payment_link'),
+            'user' => [
+                'name' => $user->name,
+                'email' => $user->email,
+                'phone' => $user->phone,
+                'country' => $user->country ?? 'Morocco',
+                'city' => $user->city ?? '',
+                'shipping_address' => $user->shipping_address ?? '',
+            ],
+        ]);
+    }
+
+    public function store(Request $request): RedirectResponse
+    {
+        $user = $request->user();
+
+        $validated = $request->validate([
+            'name' => ['required', 'string', 'max:120'],
+            'email' => ['required', 'email', 'max:180'],
+            'phone' => ['required', 'string', 'max:40'],
+            'country' => ['nullable', 'string', 'max:80'],
+            'city' => ['nullable', 'string', 'max:80'],
+            'shipping_address' => ['required', 'string', 'max:1000'],
+            'payment_method' => ['required', 'string', 'in:paypal'],
+        ]);
+
+        if (! config('payments.paypal_payment_link')) {
+            return back()->with('error', 'PayPal payment link is not configured.');
+        }
+
+        $cartItems = CartItem::query()
+            ->with('product')
+            ->where('user_id', $user->id)
+            ->get();
+
+        if ($cartItems->isEmpty()) {
+            return redirect()
+                ->route('cart.index')
+                ->with('error', 'Your cart is empty.');
+        }
+
+        foreach ($cartItems as $item) {
+            if (! $item->product || ! $item->product->is_active || $item->product->stock < $item->quantity) {
+                return redirect()
+                    ->route('cart.index')
+                    ->with('error', 'One product is no longer available in the requested quantity.');
+            }
+        }
+
+        $order = DB::transaction(function () use ($user, $validated, $cartItems) {
+            $subtotal = $cartItems->sum(fn ($item) => (float) $item->product->price * (int) $item->quantity);
+            $shippingPrice = 0;
+            $total = $subtotal + $shippingPrice;
+
+            $order = Order::create([
+                'order_number' => 'TB-' . now()->format('Ymd') . '-' . strtoupper(Str::random(6)),
+                'user_id' => $user->id,
+                'customer_name' => $validated['name'],
+                'customer_email' => $validated['email'],
+                'customer_phone' => $validated['phone'],
+                'shipping_address' => trim(($validated['country'] ?? '') . ' ' . ($validated['city'] ?? '') . ' ' . $validated['shipping_address']),
+                'subtotal' => $subtotal,
+                'shipping_price' => $shippingPrice,
+                'total' => $total,
+                'payment_method' => 'paypal',
+                'payment_provider' => 'paypal',
+                'payment_reference' => 'TRB-' . strtoupper(Str::random(12)),
+                'payment_status' => 'pending',
+                'order_status' => 'pending',
+                'tracking_number' => null,
+                'tracking_carrier' => null,
+            ]);
+
+            foreach ($cartItems as $item) {
+                OrderItem::create([
+                    'order_id' => $order->id,
+                    'product_id' => $item->product_id,
+                    'product_name' => $item->product->name,
+                    'quantity' => $item->quantity,
+                    'unit_price' => $item->product->price,
+                    'total' => (float) $item->product->price * (int) $item->quantity,
+                ]);
+
+                $item->product->decrement('stock', $item->quantity);
+            }
+
+            CartItem::where('user_id', $user->id)->delete();
+
+            return $order;
+        });
+
+        return redirect()
+            ->route('checkout.success', $order)
+            ->with('success', 'Order created. Complete payment with PayPal, Visa, or Mastercard.');
+    }
+
+    public function success(Order $order): Response
+    {
+        abort_unless(auth()->id() === $order->user_id, 403);
+
+        $order->load('items.product');
+
+        return Inertia::render('Checkout/Success', [
+            'order' => $order,
+            'storePaymentName' => config('payments.store_payment_name'),
+            'paypalPaymentLink' => config('payments.paypal_payment_link'),
+        ]);
+    }
+}

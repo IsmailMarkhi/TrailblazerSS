@@ -19,7 +19,11 @@ class Order extends Model
         'shipping_price',
         'total',
         'payment_method',
+        'payment_provider',
+        'payment_reference',
+        'payment_session_id',
         'payment_status',
+        'paid_at',
         'order_status',
         'tracking_number',
         'tracking_carrier',
@@ -29,6 +33,7 @@ class Order extends Model
         'subtotal' => 'decimal:2',
         'shipping_price' => 'decimal:2',
         'total' => 'decimal:2',
+        'paid_at' => 'datetime',
     ];
 
     public function user(): BelongsTo

@@ -3,6 +3,7 @@
 use App\Http\Controllers\Admin\CjProductController;
 use App\Http\Controllers\Admin\DashboardController as AdminDashboardController;
 use App\Http\Controllers\Admin\OrderController as AdminOrderController;
+use App\Http\Controllers\Admin\CjOrderController;
 use App\Http\Controllers\Admin\ProductController as AdminProductController;
 use App\Http\Controllers\CartController;
 use App\Http\Controllers\CheckoutController;
@@ -107,3 +108,7 @@ Route::middleware(['auth', 'verified', 'admin'])
     });
 
 require __DIR__.'/auth.php';
+
+
+    Route::post('/admin/orders/{order}/send-to-cj', [CjOrderController::class, 'send'])
+        ->name('admin.orders.send-to-cj');

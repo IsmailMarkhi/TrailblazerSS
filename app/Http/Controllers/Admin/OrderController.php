@@ -3,7 +3,6 @@
 namespace App\Http\Controllers\Admin;
 
 use App\Http\Controllers\Controller;
-use App\Models\CartItem;
 use App\Models\Order;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -12,15 +11,29 @@ use Inertia\Response;
 
 class OrderController extends Controller
 {
-    public function index(): Response
+    public function index(Request $request): Response
     {
+        $status = $request->query('status', 'all');
+
         $orders = Order::query()
-            ->with('user')
+            ->with(['user', 'items'])
+            ->when($status !== 'all', fn ($q) => $q->where('order_status', $status))
             ->latest()
             ->get();
 
+        $stats = [
+            'all' => Order::count(),
+            'paid' => Order::where('payment_status', 'paid')->count(),
+            'processing' => Order::where('order_status', 'processing')->count(),
+            'preparing' => Order::where('order_status', 'preparing')->count(),
+            'shipped' => Order::where('order_status', 'shipped')->count(),
+            'delivered' => Order::where('order_status', 'delivered')->count(),
+        ];
+
         return Inertia::render('Admin/Orders/Index', [
             'orders' => $orders,
+            'stats' => $stats,
+            'activeStatus' => $status,
         ]);
     }
 
@@ -36,34 +49,17 @@ class OrderController extends Controller
     public function update(Request $request, Order $order): RedirectResponse
     {
         $validated = $request->validate([
-            'payment_status' => ['nullable', 'string', 'in:pending,paid,failed,refunded'],
-            'order_status' => ['nullable', 'string', 'in:pending,processing,shipped,delivered,cancelled'],
-            'tracking_number' => ['nullable', 'string', 'max:120'],
-            'tracking_carrier' => ['nullable', 'string', 'max:120'],
+            'order_status' => ['required', 'string', 'in:paid,processing,preparing,shipped,delivered,cancelled'],
+            'tracking_number' => ['nullable', 'string', 'max:150'],
+            'tracking_carrier' => ['nullable', 'string', 'max:150'],
         ]);
 
-        $oldPaymentStatus = $order->payment_status;
+        $order->update([
+            'order_status' => $validated['order_status'],
+            'tracking_number' => $validated['tracking_number'] ?? $order->tracking_number,
+            'tracking_carrier' => $validated['tracking_carrier'] ?? $order->tracking_carrier,
+        ]);
 
-        $order->fill(array_filter($validated, fn ($value) => $value !== null));
-
-        if (($validated['payment_status'] ?? null) === 'paid') {
-            $order->payment_status = 'paid';
-
-            if ($order->order_status === 'pending') {
-                $order->order_status = 'processing';
-            }
-
-            if ($order->user_id) {
-                CartItem::where('user_id', $order->user_id)->delete();
-            }
-        }
-
-        if (($validated['payment_status'] ?? null) !== 'paid' && $oldPaymentStatus === 'paid') {
-            // Do not restore cart automatically. Admin can handle exceptional cases manually.
-        }
-
-        $order->save();
-
-        return back()->with('success', 'Order updated successfully.');
+        return back()->with('success', 'Order workflow updated successfully.');
     }
 }

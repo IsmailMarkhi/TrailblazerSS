@@ -11,6 +11,7 @@ use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Str;
+use App\Services\CjFulfillmentService;
 
 class PaypalCheckoutController extends Controller
 {
@@ -190,9 +191,33 @@ class PaypalCheckoutController extends Controller
             return $order;
         });
 
+        $cjResult = null;
+
+        if (config('cj.auto_fulfill')) {
+            try {
+                $cjResult = app(CjFulfillmentService::class)->sendOrder($order->fresh(['items.product', 'user']));
+            } catch (\Throwable $e) {
+                Log::error('CJ auto fulfillment crashed', [
+                    'order_id' => $order->id,
+                    'message' => $e->getMessage(),
+                ]);
+
+                $order->update([
+                    'cj_status' => 'failed',
+                    'cj_error' => $e->getMessage(),
+                ]);
+
+                $cjResult = [
+                    'success' => false,
+                    'message' => $e->getMessage(),
+                ];
+            }
+        }
+
         Log::info('PayPal payment captured and order created', [
             'paypal_order_id' => $paypalOrderId,
             'order_id' => $order->id,
+            'cj_result' => $cjResult,
         ]);
 
         return response()->json([
@@ -201,6 +226,7 @@ class PaypalCheckoutController extends Controller
             'order_number' => $order->order_number,
             'paypal_order_id' => $paypalOrderId,
             'paypal_capture_id' => $captureId,
+            'cj' => $cjResult,
         ]);
     }
 }
